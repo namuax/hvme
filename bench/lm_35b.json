@@ -1,0 +1,96 @@
+{
+  "model": "namuax/hvme-lm-35b",
+  "settings": {
+    "decoding": "temperature 0, non-thinking, max_tokens 4096",
+    "serving": "vLLM 0.35 nightly",
+    "mode": "tool (the model calls the hvme engine); calm_lite_route gives tools only for graph and probability tasks",
+    "items": {
+      "calm_lite": "45 English tasks x 30",
+      "caugym": "6 sets x 7 types x 15",
+      "cladder_150": "50 per rung",
+      "corr2cause_300": "300 test items",
+      "kocladder_501": "CLadder-style items built for hvme, checked automatically, not human-reviewed",
+      "kmmlu_900": "20 per subject",
+      "gym_v3_test_520": "hvme Gym v3 test split"
+    }
+  },
+  "qwen4_35b_a3b_fp8_same_tools": {
+    "calm_lite_route": 0.799,
+    "calm_lite_tool": 0.861,
+    "caugym": 0.662,
+    "cladder_150": 0.86,
+    "corr2cause_300_accuracy": 0.98,
+    "kocladder_501_ko": 0.8403,
+    "kocladder_501_en": 0.8802,
+    "kmmlu_900": 0.708,
+    "gym_v3_test_520": 0.948
+  },
+  "hvme_lm_9b_same_harness": {
+    "calm_lite_route": 0.916,
+    "calm_lite_tool": 0.859,
+    "caugym": 0.756,
+    "cladder_150": 0.9,
+    "corr2cause_300_accuracy": 0.98,
+    "kocladder_501_ko": 0.8283,
+    "kocladder_501_en": 0.9202,
+    "kmmlu_900": 0.667,
+    "gym_v3_test_520": 0.988
+  },
+  "hvme_lm_35b_lora_seeds": [
+    {
+      "calm_lite_route": 0.894,
+      "calm_lite_tool": 0.883,
+      "caugym": 0.779,
+      "cladder_150": 0.913,
+      "corr2cause_300_accuracy": 0.98,
+      "kocladder_501_ko": 0.8563,
+      "kocladder_501_en": 0.9102,
+      "kmmlu_900": 0.724,
+      "gym_v3_test_520": 0.996
+    },
+    {
+      "calm_lite_route": 0.896,
+      "calm_lite_tool": 0.884,
+      "caugym": 0.757,
+      "cladder_150": 0.913,
+      "corr2cause_300_accuracy": 0.98,
+      "kocladder_501_ko": 0.8523,
+      "kocladder_501_en": 0.9202,
+      "kmmlu_900": 0.719,
+      "gym_v3_test_520": 0.996
+    },
+    {
+      "calm_lite_route": 0.899,
+      "calm_lite_tool": 0.899,
+      "caugym": 0.776,
+      "cladder_150": 0.927,
+      "corr2cause_300_accuracy": 0.98,
+      "kocladder_501_ko": 0.8902,
+      "kocladder_501_en": 0.9242,
+      "kmmlu_900": 0.707,
+      "gym_v3_test_520": 1.0
+    }
+  ],
+  "hvme_lm_35b_mean_of_3": {
+    "calm_lite_route": 0.8963,
+    "calm_lite_tool": 0.8887,
+    "caugym": 0.7707,
+    "cladder_150": 0.9177,
+    "corr2cause_300_accuracy": 0.98,
+    "kocladder_501_ko": 0.8663,
+    "kocladder_501_en": 0.9182,
+    "kmmlu_900": 0.7167,
+    "gym_v3_test_520": 0.9973
+  },
+  "hvme_lm_35b_merged_bf16_release": {
+    "calm_lite_route": 0.899,
+    "calm_lite_tool": 0.882,
+    "caugym": 0.778,
+    "cladder_150": 0.92,
+    "corr2cause_300_accuracy": 0.98,
+    "kocladder_501_ko": 0.8603,
+    "kocladder_501_en": 0.9042,
+    "kmmlu_900": 0.711,
+    "gym_v3_test_520": 1.0
+  }
+}

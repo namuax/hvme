@@ -5,6 +5,7 @@ import pandas as pd
 
 from ..gym.formats import render, reward
 from .data import looping
+from ..providers.remote import special_tool_tokens
 from .tools import TOOLS, respond
 
 
@@ -33,6 +34,24 @@ def accepted(samples: pd.DataFrame, items: list[dict], max_chars: int = 6000, pe
 
 # ---------- Generation with tool execution (evaluation and teacher sampling) ----------
 TOOL_TURN = "<|im_end|>\n<|im_start|>user\n<tool_response>\n{result}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+_TURNS: dict = {}
+
+
+def tool_turn(tok) -> str:
+    """Template fragment from the end of a '</tool_call>' to the start of the next assistant turn, with {result} for the tool output.
+
+    Built from the tokenizer's own chat template, so it matches training (hvme.lm.sft.encode_messages) for any model family.
+    For Qwen3.5 it equals TOOL_TURN; Qwen4 puts the result in a separate 'tool' role.
+    """
+    key = id(tok)
+    if key not in _TURNS:
+        mark = "TOOLRESULT0123"
+        call = [{"type": "function", "function": {"name": "causal_engine", "arguments": {"query": "ate"}}}]
+        msgs = [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a", "tool_calls": call}, {"role": "tool", "content": mark}]
+        full = tok.apply_chat_template(msgs, tools=TOOLS, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        frag = full[full.rindex("</tool_call>") + len("</tool_call>"):]
+        _TURNS[key] = frag.replace("{", "{{").replace("}", "}}").replace(mark, "{result}")
+    return _TURNS[key]
 
 
 def generate_tools(provider, prompts: list[str], tools: bool = True, max_rounds: int = 3, max_new_tokens: int = 1536, do_sample: bool = False,
@@ -49,7 +68,7 @@ def generate_tools(provider, prompts: list[str], tools: bool = True, max_rounds:
     outs, active = list(prefixes or [""] * len(prompts)), list(range(len(prompts)))
     for j, p in enumerate(outs):
         turns = split_turns(p)
-        ctx[j] += "".join(a["content"] + TOOL_TURN.format(result=r["content"]) for a, r in zip(turns[::2], turns[1::2]))
+        ctx[j] += "".join(a["content"] + tool_turn(tok).format(result=r["content"]) for a, r in zip(turns[::2], turns[1::2]))
     kw = dict(do_sample=True, temperature=temperature, top_p=top_p) if do_sample else dict(do_sample=False)
     for r in range(max_rounds + tools):
         nxt = []
@@ -60,12 +79,17 @@ def generate_tools(provider, prompts: list[str], tools: bool = True, max_rounds:
             else:
                 enc = tok([ctx[j] for j in idx], return_tensors="pt", padding=True, add_special_tokens=False).to(provider.model.device)
                 gen = provider.model.generate(**enc, max_new_tokens=max_new_tokens, stop_strings=["</tool_call>"], tokenizer=tok, **kw)
-                texts = tok.batch_decode(gen[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+                new = gen[:, enc["input_ids"].shape[1]:]
+                if special_tool_tokens(tok):  # keep <tool_call> markup (special in Qwen4), drop padding and end-of-turn tokens only
+                    drop = {i for i in (tok.pad_token_id, tok.eos_token_id, tok.convert_tokens_to_ids("<|im_end|>")) if i is not None}
+                    texts = [tok.decode([t for t in row.tolist() if t not in drop], skip_special_tokens=False) for row in new]
+                else:
+                    texts = tok.batch_decode(new, skip_special_tokens=True)
             for j, text in zip(idx, texts):
                 if "</tool_call>" in text and tools and r < max_rounds:
                     text = text[:text.rindex("</tool_call>") + len("</tool_call>")]
                     result = respond(text, outs[j])
-                    ctx[j] += text + TOOL_TURN.format(result=result)
+                    ctx[j] += text + tool_turn(tok).format(result=result)
                     outs[j] += text + f"\n<tool_response>\n{result}\n</tool_response>\n"
                     nxt.append(j)
                 else:

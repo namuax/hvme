@@ -4,7 +4,7 @@
 
 [English](README.md) · [한국어](README.ko.md)
 
-> 상태: v0.1.0 첫 공개판이다. 모델 가중치는 Hugging Face에 있다([모델](#모델)).
+> 상태: v0.1.3이다. 모델 가중치는 Hugging Face에 있다([모델](#모델)).
 
 hvme은 표와 문서를 인과 DAG(HCG, *Hvme Causal Graph*)로 바꾸고, 그 DAG를 데이터로 검사한다. 인과 질문에는 언어 모델의 짐작이 아니라 기호 엔진이 계산한 수치로 답한다. 작은 LLM은 질문을 엔진 호출로 옮기고 결과를 읽어 답하도록 학습했다. 단일 패스 판정 모델은 쉬운 질문을 처리하고 확신도를 보정한다.
 
@@ -82,6 +82,23 @@ MCP 서버(도구 17개)는 `hvme-mcp`로 띄운다. LLM은 vLLM으로 서빙하
 
 일반 능력은 유지된다. MATH-500과 KMMLU는 기반 모델과 1pt 안팎 차이다. 단일 패스 판정 모델(Qwen3.5-4B, 보정)은 CLadder 600 0.843, CauGym 예/아니오 2,500 0.751이다. Rung 라우터는 CLadder Rung 0.997, KoCLadder Rung 0.987이다.
 
+### hvme LM 35B
+
+Qwen4-35B-A3B를 같은 방식(엔진으로 검증한 도구 궤적으로 LoRA 학습)으로 학습해 BF16 가중치에 병합한 모델이다. 아래 세 모델은 같은 도구 호출 평가로 온도 0에서 쟀고, hvme 35B는 학습 seed 3개의 평균이다. 이 평가는 다른 한국어 셋(KoCLadder 501, hvme용으로 만들어 자동 검사한 CLadder식 문항)을 쓰고 Corr2Cause를 정확도로 적어서 9B 수치가 위 표와 조금 다르다.
+
+| 벤치마크 | Qwen4-35B-A3B(같은 도구) | hvme 9B | hvme 35B |
+|---|---|---|---|
+| CaLM-lite, 그래프·확률 과제만 도구 | 79.9 | **91.6** | 89.6 |
+| CaLM-lite, 모든 과제에 도구 | 86.1 | 85.9 | **88.9** |
+| CauGym(6셋 × 7유형 × 15) | 66.2 | 75.6 | **77.1** |
+| CLadder 150 | 86.0 | 90.0 | **91.8** |
+| Corr2Cause 300(정확도) | 0.980 | 0.980 | 0.980 |
+| KoCLadder 501, 한국어 / 영어 | 0.840 / 0.880 | 0.828 / **0.920** | **0.866** / 0.918 |
+| KMMLU 900 | 70.8 | 66.7 | **71.7** |
+| Gym v3 test 520 | 0.948 | 0.988 | **0.997** |
+
+hvme 35B는 대부분의 벤치에서 9B보다 높고 기반 모델의 한국어 일반 능력(KMMLU)을 유지한다. 그래프·확률 과제에만 도구를 주는 CaLM-lite에서는 9B보다 조금 낮다. 도구 없이 답하는 상식 인과 문항이 가장 약하다. 원 수치는 [`bench/lm_35b.json`](bench/lm_35b.json)에 있다.
+
 주의할 점이 있다. 한국어 셋은 자동 검사(숫자, 역번역 극성, 비교 순서)를 통과한 기계 번역이고 아직 사람이 검수하지 않았다. 한 번씩 학습한 모델끼리는 CLadder 150에서 8문항, KMMLU에서 2pt까지 차이가 나니 그보다 작은 차이는 잡음이다. KoCLadder는 vLLM 실행마다 3pt쯤 흔들려서 세 번 잰 평균을 적었다.
 
 ## 구성
@@ -107,9 +124,14 @@ MCP 서버(도구 17개)는 `hvme-mcp`로 띄운다. LLM은 vLLM으로 서빙하
 | 모델 | 기반 | 쓰임 | Hugging Face |
 |---|---|---|---|
 | hvme LM 9B | Qwen3.5-9B | 주 추론 모델(tool 모드) | [`namuax/hvme-lm-9b`](https://huggingface.co/namuax/hvme-lm-9b) |
+| hvme LM 35B | Qwen4-35B-A3B | 큰 추론 모델(tool 모드), BF16, vLLM 서빙 | [`namuax/hvme-lm-35b`](https://huggingface.co/namuax/hvme-lm-35b) |
 | hvme LM 4B | Qwen3.5-4B | 가벼운 모델 | [`namuax/hvme-lm-4b`](https://huggingface.co/namuax/hvme-lm-4b) |
 | hvme Fast 4B | Qwen3.5-4B | 단일 패스 판정 | [`namuax/hvme-fast-4b`](https://huggingface.co/namuax/hvme-fast-4b) |
 | hvme Router 4B | Qwen3.5-4B | Rung 분류(영어·한국어) | [`namuax/hvme-router-4b`](https://huggingface.co/namuax/hvme-router-4b) |
+
+API에서는 쓰지 않지만 함께 공개한 모델도 있다. 도구 없이 짧은 풀이로 인과 예/아니오 질문에 답하는 [`namuax/hvme-cot-122b-lora`](https://huggingface.co/namuax/hvme-cot-122b-lora), [`namuax/hvme-cot-397b-lora`](https://huggingface.co/namuax/hvme-cot-397b-lora)(Qwen3.5-122B-A10B, Qwen3.5-397B-A17B-FP8용 LoRA)와 처음부터 학습한 1.5B 모델 [`namuax/hvme-core-1.5b`](https://huggingface.co/namuax/hvme-core-1.5b)다.
+
+35B(BF16 약 114 GB)는 vLLM으로 서빙하고 `tokenizer-compat/`의 토크나이저를 쓴다. `HVME_LM=namuax/hvme-lm-35b`로 두면 그 폴더를 자동으로 고른다. 명령은 [vLLM 서빙](examples/05_serve_vllm.md)에 있다.
 
 `api.ask_v1`, `fast_*`, `classify_question`, `lm_verify`를 뺀 나머지는 가중치 없이도 돈다. 이 넷은 처음 쓸 때 위 모델을 Hugging Face에서 내려받는다(`pip install "hvme[hf]"`, GPU 권장). 다른 저장소나 로컬 폴더를 쓰려면 `HVME_FAST`, `HVME_ROUTER`, `HVME_LM`을 지정한다.
 
@@ -128,4 +150,4 @@ MCP 서버(도구 17개)는 `hvme-mcp`로 띄운다. LLM은 vLLM으로 서빙하
 
 ## 라이선스
 
-코드는 [Apache License 2.0](LICENSE)으로 공개한다. 모델 가중치는 기반 모델인 Qwen3.5의 라이선스도 함께 따른다.
+코드는 [Apache License 2.0](LICENSE)으로 공개한다. 모델 가중치는 기반 모델인 Qwen3.5와 Qwen4의 라이선스도 함께 따른다.

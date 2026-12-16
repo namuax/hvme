@@ -4,7 +4,7 @@
 
 [English](https://github.com/namuax/hvme/blob/main/README.md) · [한국어](https://github.com/namuax/hvme/blob/main/README.ko.md)
 
-> Status: v0.1.0, first public release. Model weights are on Hugging Face (see [Models](https://github.com/namuax/hvme#models)).
+> Status: v0.1.3. Model weights are on Hugging Face (see [Models](https://github.com/namuax/hvme#models)).
 
 hvme turns tables and documents into a causal DAG (HCG, *Hvme Causal Graph*), checks the DAG against the data, and answers causal questions with numbers that come from a symbolic engine rather than from the language model's guess. A small LLM is trained to translate a question into engine calls and to read the result back; a single-pass judge routes easy questions and calibrates confidence.
 
@@ -77,6 +77,15 @@ vllm serve namuax/hvme-lm-9b --served-model-name hvme-lm --port 8011
 HVME_LM_URL=http://127.0.0.1:8011/v1 python -c "from hvme import api; print(api.ask_v1('...', 'marketing', 'data.csv'))"
 ```
 
+The 35B model (about 114 GB in BF16) is served the same way; use its Jinja-only tokenizer in `tokenizer-compat/`. `HVME_LM=namuax/hvme-lm-35b` picks that folder automatically:
+
+```bash
+hf download namuax/hvme-lm-35b --local-dir hvme-lm-35b
+vllm serve hvme-lm-35b --tokenizer hvme-lm-35b/tokenizer-compat --tokenizer-mode hf --language-model-only \
+  --served-model-name hvme-lm --port 8011
+HVME_LM_URL=http://127.0.0.1:8011/v1 HVME_LM=namuax/hvme-lm-35b python -c "from hvme import api; print(api.ask_v1('...', 'marketing', 'data.csv'))"
+```
+
 ## Results
 
 Measured on our own runs; the raw numbers are in [`bench/`](https://github.com/namuax/hvme/tree/main/bench/). The 9B model is Qwen3.5-9B fine-tuned with LoRA on engine-verified tool trajectories (tool mode: the model calls the engine). The base model answers without tools.
@@ -94,6 +103,23 @@ Measured on our own runs; the raw numbers are in [`bench/`](https://github.com/n
 Single-pass judge (Qwen3.5-4B, one forward pass, calibrated): CLadder 600 0.843, CauGym yes/no 2,500 0.751. Rung router: CLadder Rung 0.997, KoCLadder Rung 0.987.
 
 General ability is kept: MATH-500 and KMMLU stay within about 1 point of the base model.
+
+### hvme LM 35B
+
+Qwen4-35B-A3B fine-tuned the same way (LoRA on engine-verified tool trajectories) and merged into BF16 weights. All three models below were measured with the same tool-calling harness at temperature 0; hvme 35B is the mean of three training seeds. This harness uses a different Korean set (KoCLadder 501, CLadder-style items built for hvme and checked automatically) and reports Corr2Cause accuracy, so the 9B numbers differ slightly from the table above.
+
+| Benchmark | Qwen4-35B-A3B (same tools) | hvme 9B | hvme 35B |
+|---|---|---|---|
+| CaLM-lite, tools only for graph and probability tasks | 79.9 | **91.6** | 89.6 |
+| CaLM-lite, tools for every task | 86.1 | 85.9 | **88.9** |
+| CauGym (6 sets × 7 types × 15) | 66.2 | 75.6 | **77.1** |
+| CLadder 150 | 86.0 | 90.0 | **91.8** |
+| Corr2Cause 300 (accuracy) | 0.980 | 0.980 | 0.980 |
+| KoCLadder 501, Korean / English | 0.840 / 0.880 | 0.828 / **0.920** | **0.866** / 0.918 |
+| KMMLU 900 | 70.8 | 66.7 | **71.7** |
+| Gym v3 test 520 | 0.948 | 0.988 | **0.997** |
+
+hvme 35B is ahead of the 9B model on most benchmarks and keeps the base model's general Korean ability (KMMLU). It is slightly behind on CaLM-lite when only graph and probability tasks get tools: common-sense causal questions answered without tools are its weakest area. Raw numbers: [`bench/lm_35b.json`](https://github.com/namuax/hvme/blob/main/bench/lm_35b.json).
 
 Caveats: the Korean sets are machine translations that passed automatic checks (numbers, back-translation polarity, comparison order) and have not been reviewed by people yet. Single training runs differ by up to about 8 items on CLadder 150 and 2 points on KMMLU; smaller gaps are noise. One KoCLadder run moves by up to about 3 points between vLLM runs, so the table gives the mean of three.
 
@@ -120,9 +146,12 @@ More: [architecture](https://github.com/namuax/hvme/blob/main/docs/architecture.
 | Model | Base | Use | Hugging Face |
 |---|---|---|---|
 | hvme LM 9B | Qwen3.5-9B | main reasoning model (tool mode) | [`namuax/hvme-lm-9b`](https://huggingface.co/namuax/hvme-lm-9b) |
+| hvme LM 35B | Qwen4-35B-A3B | larger reasoning model (tool mode), BF16, serve with vLLM | [`namuax/hvme-lm-35b`](https://huggingface.co/namuax/hvme-lm-35b) |
 | hvme LM 4B | Qwen3.5-4B | light model | [`namuax/hvme-lm-4b`](https://huggingface.co/namuax/hvme-lm-4b) |
 | hvme Fast 4B | Qwen3.5-4B | single-pass judge | [`namuax/hvme-fast-4b`](https://huggingface.co/namuax/hvme-fast-4b) |
 | hvme Router 4B | Qwen3.5-4B | Rung classifier (English and Korean) | [`namuax/hvme-router-4b`](https://huggingface.co/namuax/hvme-router-4b) |
+
+Also released, but not used by the API: chain-of-thought models that answer causal yes/no questions without tools, [`namuax/hvme-cot-122b-lora`](https://huggingface.co/namuax/hvme-cot-122b-lora) and [`namuax/hvme-cot-397b-lora`](https://huggingface.co/namuax/hvme-cot-397b-lora) (LoRA adapters for Qwen3.5-122B-A10B and Qwen3.5-397B-A17B-FP8), and [`namuax/hvme-core-1.5b`](https://huggingface.co/namuax/hvme-core-1.5b), a 1.5B model trained from scratch.
 
 Everything except `api.ask_v1`, `fast_*`, `classify_question` and `lm_verify` runs without the weights. Those four download the models above on first use (`pip install "hvme[hf]"`, a GPU recommended). Set `HVME_FAST`, `HVME_ROUTER` or `HVME_LM` to another repo id or a local folder to override.
 
@@ -141,4 +170,4 @@ Everything except `api.ask_v1`, `fast_*`, `classify_question` and `lm_verify` ru
 
 ## License
 
-Code is released under the [Apache License 2.0](https://github.com/namuax/hvme/blob/main/LICENSE). Model weights also follow the license of their Qwen3.5 base models.
+Code is released under the [Apache License 2.0](https://github.com/namuax/hvme/blob/main/LICENSE). Model weights also follow the license of their Qwen3.5 and Qwen4 base models.

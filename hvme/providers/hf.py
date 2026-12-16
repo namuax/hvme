@@ -1,6 +1,8 @@
 """Local HF transformers provider. By default, one model is loaded on one GPU (device="cuda:0")."""
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+
+from .remote import load_tokenizer
 
 
 class HFProvider:
@@ -10,7 +12,7 @@ class HFProvider:
         """quant: "" is bf16; "int8" and "nf4" use bitsandbytes weight quantization (compute in dtype)."""
         self.name = model_id
         self.batch_size = batch_size
-        self.tok = AutoTokenizer.from_pretrained(model_id, padding_side="left")
+        self.tok = load_tokenizer(model_id, padding_side="left")
         self.tok.pad_token = self.tok.pad_token or self.tok.eos_token
         qc = {"": None, "int8": BitsAndBytesConfig(load_in_8bit=True),
               "nf4": BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True)}[quant]

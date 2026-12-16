@@ -261,6 +261,8 @@ def evaluate(scm: BinarySCM, q: dict) -> tuple[float, list[tuple[str, float]]]:
             terms = [("P({o} | do({t}))", dyt), ("P({o})", py), ("P({b}, not {o})", pnn)] if lower else \
                 [("P({o} | do({t}))", dyt), ("P({t}, {o})", pxy), ("P({b}, not {o})", pnn)]
         (_, a), (_, c), (_, d) = terms
+        if d == 0:  # the model passed probabilities that make the denominator 0; report it so the model can fix the call instead of crashing the loop
+            raise ToolError(f"the {query.upper()} bound is undefined because {terms[2][0]} is 0 under the given probabilities; check the probability statements")
         return (max(0.0, (a - c) / d) if lower else min(1.0, (a - c) / d)), terms
     med = q["mediators"]
     wt, wb = scm.world({x: t}), scm.world({x: b})
@@ -653,7 +655,7 @@ def _execute(name: str, args: dict, repair: bool = True) -> str:
     f = RUNNERS.get(name, run)
     try:
         return (f(args, repair=repair) if f is run else f(args))[1]
-    except (ToolError, KeyError, TypeError, AttributeError, ValueError) as e:  # ValueError: numbers like '0.28.' in sampled output
+    except (ToolError, KeyError, TypeError, AttributeError, ValueError, ZeroDivisionError) as e:  # ValueError: numbers like '0.28.' in sampled output
         return f"error: {e}"
 
 

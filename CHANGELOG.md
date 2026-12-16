@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (2026-12-16)
+
+- Qwen4-based models work in the tool loop. Qwen4 registers `<tool_call>` / `</tool_call>` as special tokens: `RemoteProvider` now keeps them in vLLM output (`skip_special_tokens` off for such tokenizers) and `generate_tools` keeps them when decoding HF generations, so the `</tool_call>` stop is seen. The tool-result turn is built from the tokenizer's own chat template (`hvme.lm.sample.tool_turn`), since Qwen4 returns results in a separate `tool` role; for Qwen3.5 it is the same string as before.
+- `hvme.providers.remote.load_tokenizer` uses the Jinja-only tokenizer in `tokenizer-compat/` when a local folder or Hugging Face repo has one (the top-level Qwen4 tokenizer needs `trust_remote_code`). `RemoteProvider`, `HFProvider` and `HVME_LM` go through it, so `HVME_LM=namuax/hvme-lm-35b` works.
+- The engine reports an undefined PN/PS bound (denominator 0) as a tool error, and the tool loop turns a `ZeroDivisionError` into an error message for the model instead of stopping.
+- README, `examples/05_serve_vllm.md` and `bench/lm_35b.json`: hvme LM 35B (`namuax/hvme-lm-35b`, Qwen4-35B-A3B, merged BF16). The other released models (`hvme-cot-122b-lora`, `hvme-cot-397b-lora`, `hvme-core-1.5b`) are listed in the README.
+
 ## 0.1.2 (2026-11-23)
 
 - Model defaults are the published Hugging Face models: `HVME_FAST` = `namuax/hvme-fast-4b`, `HVME_ROUTER` = `namuax/hvme-router-4b`, `HVME_LM` = `namuax/hvme-lm-9b`. In 0.1.1 they pointed at local folders under `HVME_HOME`, so `fast_*`, `classify_question`, `lm_verify` and `ask_v1` failed with an `OSError` unless the variables were set, and Rung routing fell back to the Fast model.
