@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-16)
+
+- `hvme.providers.remote` imports `transformers` only when a tokenizer is loaded. In 0.1.3 the import was at module level, so on the base install (without the `vllm` or `hf` extra) `hvme.lm.sample` (`generate_tools`) and the Rung routing tool loop failed with `ModuleNotFoundError: transformers`, and the CI run failed.
+
 ## 0.1.3 (2026-12-16)
 
 - Qwen4-based models work in the tool loop. Qwen4 registers `<tool_call>` / `</tool_call>` as special tokens: `RemoteProvider` now keeps them in vLLM output (`skip_special_tokens` off for such tokenizers) and `generate_tools` keeps them when decoding HF generations, so the `</tool_call>` stop is seen. The tool-result turn is built from the tokenizer's own chat template (`hvme.lm.sample.tool_turn`), since Qwen4 returns results in a separate `tool` role; for Qwen3.5 it is the same string as before.

@@ -11,15 +11,15 @@ import os
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from transformers import AutoTokenizer
-
 
 def load_tokenizer(path: str, **kw):
     """Tokenizer for a local folder or a Hugging Face repo id.
 
     Qwen4-based releases (namuax/hvme-lm-35b) ship a Jinja-only tokenizer in tokenizer-compat/; the top-level one needs trust_remote_code.
     That subfolder is used when present, otherwise the top level (Qwen3.5-based releases such as namuax/hvme-lm-9b).
+    transformers is imported here so that the base install (no [vllm] or [hf] extra) can still import this module and hvme.lm.sample.
     """
+    from transformers import AutoTokenizer
     if os.path.isdir(path):
         sub = os.path.join(path, "tokenizer-compat")
         return AutoTokenizer.from_pretrained(sub if os.path.isdir(sub) else path, **kw)
