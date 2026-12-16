@@ -55,6 +55,7 @@ The router is a 4B single-pass classifier. When its confidence is below the thre
 | Variable | Default | Meaning |
 |---|---|---|
 | `HVME_HOME` | repository root | where `data/`, `models/` and `results/` live |
+| `HVME_MCP_ROOTS` | `HVME_HOME` and the working folder | folders the MCP server may read `csv`, `docs`, `experiment_csv` and `replay:` files from (`os.pathsep`-separated) |
 | `HVME_LLM` | — | LLM for graph construction and question analysis, e.g. `hf:Qwen/Qwen3.5-9B@cuda:0`, `anthropic:<model>`, `replay:<file>` |
 | `HVME_LM_URL`, `HVME_LM_NAME` | — , `hvme-lm` | OpenAI-compatible server (vLLM) for the LM |
 | `HVME_LM`, `HVME_LM_DEVICE` | `namuax/hvme-lm-9b`, `cuda:0` | LM weights (Hugging Face repo id or local folder) when no URL is set; with a URL, only the tokenizer |

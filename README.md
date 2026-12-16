@@ -4,7 +4,7 @@
 
 [English](https://github.com/namuax/hvme/blob/main/README.md) · [한국어](https://github.com/namuax/hvme/blob/main/README.ko.md)
 
-> Status: v0.1.4. Model weights are on Hugging Face (see [Models](https://github.com/namuax/hvme#models)).
+> Status: v0.1.5. Model weights are on Hugging Face (see [Models](https://github.com/namuax/hvme#models)).
 
 hvme turns tables and documents into a causal DAG (HCG, *Hvme Causal Graph*), checks the DAG against the data, and answers causal questions with numbers that come from a symbolic engine rather than from the language model's guess. A small LLM is trained to translate a question into engine calls and to read the result back; a single-pass judge routes easy questions and calibrates confidence.
 

@@ -1,2 +1,2 @@
 """Hvme: causal graph framework, causal reasoning LLM and orchestrator."""
-__version__ = "0.1.4"
+__version__ = "0.1.5"

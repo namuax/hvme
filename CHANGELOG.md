@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5 (2026-12-16)
+
+Security fixes from an SSDLC review (SAST, dependency and secret scans, threat model). No known vulnerabilities were found in the dependencies.
+
+- Graph ids must be plain names: letters of any script (Korean ids such as `매출_2026` keep working), digits, `_`, `.`, `-`, not starting with `.` or `-`. Spaces and path separators are no longer accepted. A `graph_id` such as `../x` could read or write a `.hcg.json` file outside `data/graphs`; it now raises `ValueError`.
+- The MCP server only reads files (`csv`, `docs`, `experiment_csv`, `replay:` caches) under `HVME_HOME` and its working folder, or under the folders in the new `HVME_MCP_ROOTS`. Before, a prompt-injected tool call could make it read any file the user can read and pass column names or text to the model or `HVME_LLM`. A filesystem root is never allowed. **If your MCP client passes data from other folders, set `HVME_MCP_ROOTS`.** The Python API is unchanged.
+- GitHub Actions are pinned to commit SHAs (same versions as before) and Dependabot proposes updates, so a moved tag cannot change the release job, which holds the PyPI publishing token.
+
 ## 0.1.4 (2026-12-16)
 
 - `hvme.providers.remote` imports `transformers` only when a tokenizer is loaded. In 0.1.3 the import was at module level, so on the base install (without the `vllm` or `hf` extra) `hvme.lm.sample` (`generate_tools`) and the Rung routing tool loop failed with `ModuleNotFoundError: transformers`, and the CI run failed.

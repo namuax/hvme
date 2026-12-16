@@ -25,7 +25,14 @@ from .validate import validate_hcg
 LLM_CACHE = RESULTS / "llm_cache" / "api.json"
 
 
+_GRAPH_ID = re.compile(r"\w[\w.-]*")  # \w is Unicode: Korean and other scripts are allowed; "/", "\\", spaces and a leading "." are not
+
+
 def _path(graph_id: str) -> Path:
+    """Graph file for graph_id. Ids are plain names (letters of any script, digits, _ . -, not starting with . or -), so a graph cannot be read
+    or written outside the graphs folder (graph_id comes from MCP tool arguments)."""
+    if not isinstance(graph_id, str) or not _GRAPH_ID.fullmatch(graph_id):
+        raise ValueError(f"invalid graph_id {graph_id!r}: use letters, digits, '_', '.', '-' (not starting with '.' or '-')")
     return GRAPHS / f"{graph_id}.hcg.json"
 
 

@@ -22,6 +22,12 @@ Any client that reads a JSON server list works the same way:
 
 `HVME_LLM` is only needed for tools that read documents or analyse free-form questions with an LLM. The graph, validation and engine tools run without it.
 
+File arguments (`csv`, `docs`, `experiment_csv`, a `replay:` cache) must be under an allowed folder: `HVME_HOME` and the folder the server was started in, or the folders listed in `HVME_MCP_ROOTS` (separated by `:` on Linux and macOS, `;` on Windows) when it is set. Tool arguments are written by the model, so a prompt-injected call cannot make the server read other files. To use data elsewhere, add its folder:
+
+```bash
+claude mcp add hvme -e HVME_HOME=$PWD/hvme_work -e HVME_MCP_ROOTS=$PWD/hvme_work:/data/shared -- hvme-mcp
+```
+
 Typical order of tool calls (the skills in `skills/` describe it in detail):
 
 1. `graph_from_table` and/or `graph_from_text`, then `graph_merge`
