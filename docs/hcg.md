@@ -16,7 +16,7 @@ An HCG is a JSON document validated by pydantic (`hvme.graph.schema.HCG`). It is
      "confidence": 0.993, "status": "supported"}
   ],
   "assumptions": ["no unobserved confounding between ad_spend and sales"],
-  "provenance": {"created": "2026-11-17", "pipeline": "hvme 0.1.0"}
+  "provenance": {"created": "2026-11-17", "pipeline": "hvme 0.1.6"}
 }
 ```
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 (2026-12-19)
+
+- New graphs record the hvme version that built them in `provenance.pipeline` (for example `hvme 0.1.6`). Since 0.1.0 every graph said `hvme 0.0.1`, a value left over from before the first release. Graph files written by earlier versions load unchanged and keep their old value.
+
 ## 0.1.5 (2026-12-16)
 
 Security fixes from an SSDLC review (SAST, dependency and secret scans, threat model). No known vulnerabilities were found in the dependencies.

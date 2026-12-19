@@ -52,3 +52,14 @@ def test_serialize():
     g = sales_graph()
     assert "방문 -> 매출 (+): 방문이 구매로 전환된다" in to_edge_text(g)
     assert '"광고비", "방문", "+"' in to_compact_json(g)
+
+
+
+def test_provenance_records_package_version():
+    import hvme
+    from hvme.graph.schema import HCG
+
+    g = HCG(graph_id="t")
+    assert g.provenance.pipeline == f"hvme {hvme.__version__}"
+    # graphs saved by older versions keep the value they were written with
+    assert HCG.model_validate({"graph_id": "t", "provenance": {"pipeline": "hvme 0.0.1"}}).provenance.pipeline == "hvme 0.0.1"

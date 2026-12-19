@@ -84,9 +84,15 @@ class Edge(BaseModel):
         return self.status
 
 
+def _pipeline() -> str:
+    from hvme import __version__  # read at creation time, so graphs record the version that built them
+
+    return f"hvme {__version__}"
+
+
 class Provenance(BaseModel):
     created: date = Field(default_factory=date.today)
-    pipeline: str = "hvme 0.0.1"
+    pipeline: str = Field(default_factory=_pipeline)
 
 
 class HCG(BaseModel):
